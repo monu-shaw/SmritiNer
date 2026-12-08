@@ -1,0 +1,404 @@
+openapi: 3.1.0
+info:
+  title: Smriti NER Patient Sync API
+  version: 1.0.0
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+  description: |
+    Android patient pairing, offline bundle, telemetry sync, and activity analytics.
+    Pairing codes are bearer credentials. Clients must use HTTPS, avoid storing or
+    logging codes, and use platform-level rate limiting on the pairing endpoint.
+    Sync batches are retry-safe; separate table writes may partially commit, so
+    clients should retry the complete batch using the same idempotency keys.
+servers:
+  - url: https://{host}
+    description: Deployed application origin
+    variables:
+      host:
+        default: example.invalid
+tags:
+  - name: Pairing
+    description: Tablet pairing-code lookup
+  - name: Patient bundle
+    description: Offline patient configuration and media
+  - name: Sync
+    description: Idempotent telemetry upload
+  - name: Analytics
+    description: Longitudinal activity scores
+security: []
+paths:
+  /api/patient/pair:
+    post:
+      operationId: pairPatient
+      security: []
+      tags: [Pairing]
+      summary: Resolve an Android pairing code
+      description: Public code exchange. Apply an edge rate limit and never log request bodies.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [pairing_code]
+              properties:
+                pairing_code:
+                  type: string
+                  pattern: "^[A-Za-z0-9]{6}$"
+                  example: A7K9P2
+            example:
+              pairing_code: A7K9P2
+      responses:
+        "200":
+          description: Patient profile found
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [patient]
+                properties:
+                  patient:
+                    $ref: "#/components/schemas/Patient"
+              example:
+                patient:
+                  id: 8fae53a7-1593-42cb-a516-0a6ffeb01bd3
+                  full_name: Anjali Devi
+                  preferred_language: as
+                  pairing_code: A7K9P2
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/patient/{code}/bundle:
+    get:
+      operationId: getPatientBundle
+      security: []
+      tags: [Patient bundle]
+      summary: Download the patient's offline sync bundle
+      description: The path code is a bearer credential. Family photo URLs are signed and expire after one hour.
+      parameters:
+        - $ref: "#/components/parameters/PairingCode"
+      responses:
+        "200":
+          description: Patient profile and current offline configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientBundle"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/patient/{code}/sync:
+    post:
+      operationId: syncPatientData
+      security: []
+      tags: [Sync]
+      summary: Upload a batch of offline game and reminder activity
+      description: |
+        Idempotency keys prevent duplicate game sessions and reminder acknowledgements.
+        Adaptive parameter rows are upserted by patient and domain. Records are written
+        sequentially, not in one database transaction; retry all records on server error.
+      parameters:
+        - $ref: "#/components/parameters/PairingCode"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SyncBatch"
+            example:
+              game_sessions:
+                - idempotency_key: 3e129d15-3a38-429a-a460-0f5137fcb1c0
+                  domain: MEMORY
+                  difficulty_level: 2
+                  accuracy: 80
+                  domain_score: 80
+                  hints_used: 1
+                  played_at: "2026-12-09T00:00:00Z"
+              adaptive_parameters:
+                - domain: MEMORY
+                  difficulty_level: 3
+              reminder_acknowledgements:
+                - id: f2a66770-cae4-435b-a96d-a324b3c5ef74
+                  reminder_id: 515c7fc1-d9f8-4ec3-9d58-421919bc9860
+                  completed_at: "2026-12-09T00:01:00Z"
+      responses:
+        "200":
+          description: Number of newly accepted records by type
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [patient_id, accepted]
+                properties:
+                  patient_id:
+                    type: string
+                    format: uuid
+                  accepted:
+                    type: object
+                    required: [game_sessions, adaptive_parameters, reminder_acknowledgements]
+                    properties:
+                      game_sessions: { type: integer, minimum: 0 }
+                      adaptive_parameters: { type: integer, minimum: 0 }
+                      reminder_acknowledgements: { type: integer, minimum: 0 }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  /api/patient/{code}/analytics:
+    get:
+      operationId: getPatientAnalytics
+      security: []
+      tags: [Analytics]
+      summary: Get longitudinal session scores and decline status
+      description: Decline is true only when three recent session scores average at least 15% below the patient's positive baseline score.
+      parameters:
+        - $ref: "#/components/parameters/PairingCode"
+      responses:
+        "200":
+          description: Patient score history by domain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PatientAnalytics"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalError"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+components:
+  parameters:
+    PairingCode:
+      name: code
+      in: path
+      required: true
+      description: Six-character pairing code, treated as a bearer secret.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9]{6}$"
+      example: A7K9P2
+  schemas:
+    Patient:
+      type: object
+      required: [id, full_name, preferred_language, pairing_code]
+      properties:
+        id: { type: string, format: uuid }
+        full_name: { type: string }
+        preferred_language: { type: string, enum: [as, mni, kha, lus, bn, en] }
+        pairing_code: { type: string }
+    PatientBundle:
+      type: object
+      required: [patient, reminders, game_configs, family_cards]
+      properties:
+        patient:
+          type: object
+          required: [id, full_name, preferred_language]
+          properties:
+            id: { type: string, format: uuid }
+            full_name: { type: string }
+            preferred_language: { type: string }
+        reminders:
+          type: array
+          items:
+            type: object
+            required: [id, patient_id, title, category, time_hhmm, days_of_week, voice_text, locale, is_active, updated_at]
+            properties:
+              id: { type: string, format: uuid }
+              patient_id: { type: string, format: uuid }
+              title: { type: string, maxLength: 120 }
+              category: { type: string, enum: [MEDICINE, HYDRATION, DAILY_ACTIVITY, APPOINTMENT] }
+              time_hhmm: { type: string, pattern: "^([01][0-9]|2[0-3]):[0-5][0-9]$" }
+              days_of_week:
+                type: array
+                items: { type: integer, minimum: 1, maximum: 7 }
+              voice_text: { type: string }
+              locale: { type: string, enum: [as, mni, kha, lus, bn, en] }
+              is_active: { type: boolean }
+              updated_at: { type: string, format: date-time }
+        game_configs:
+          type: array
+          items:
+            type: object
+            required: [id, patient_id, domain, difficulty_level, ai_generated_payload, updated_at]
+            properties:
+              id: { type: string, format: uuid }
+              patient_id: { type: string, format: uuid }
+              domain: { $ref: "#/components/schemas/GameDomain" }
+              difficulty_level: { type: integer, minimum: 1, maximum: 10 }
+              ai_generated_payload: { type: object }
+              updated_at: { type: string, format: date-time }
+        family_cards:
+          type: array
+          items:
+            type: object
+            required: [id, image_url, person_name, relationship, distractor_options]
+            properties:
+              id: { type: string, format: uuid }
+              image_url: { type: string, format: uri, description: Signed URL expiring after one hour }
+              person_name: { type: string }
+              relationship: { type: string }
+              distractor_options: { type: object }
+    SyncBatch:
+      type: object
+      additionalProperties: false
+      properties:
+        game_sessions:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [idempotency_key, domain, difficulty_level, accuracy, domain_score, hints_used, played_at]
+            properties:
+              idempotency_key: { type: string, format: uuid }
+              domain: { $ref: "#/components/schemas/GameDomain" }
+              game_mode:
+                type: [string, 'null']
+                enum: [MEMORY, ATTENTION, ROUTINE, PATTERN, FAMILY_FACE, WORDLIST_DELAYED, PICTURES_FORWARD, NBACK_PICTURES_1, null]
+                description: Optional stable game identifier. Must belong to domain. Missing Memory identifiers are legacy/unspecified, not inferred.
+              latency_ms: { type: [integer, 'null'], minimum: 0, maximum: 9007199254740991 }
+              difficulty_level: { type: integer, minimum: 1, maximum: 10 }
+              accuracy: { type: number, minimum: 0, maximum: 100 }
+              domain_score: { type: number, minimum: 0, maximum: 100 }
+              hints_used: { type: integer, minimum: 0 }
+              played_at: { type: string, format: date-time }
+        adaptive_parameters:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [domain, difficulty_level]
+            properties:
+              domain: { $ref: "#/components/schemas/GameDomain" }
+              difficulty_level: { type: integer, minimum: 1, maximum: 10 }
+        reminder_acknowledgements:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, reminder_id, completed_at]
+            properties:
+              id: { type: string, format: uuid }
+              reminder_id: { type: string, format: uuid }
+              completed_at: { type: string, format: date-time }
+      description: Must contain 1 to 100 records total across all arrays.
+    GameDomain:
+      type: string
+      enum: [MEMORY, ATTENTION, ROUTINE, PATTERN, FAMILY_FACE]
+    PatientAnalytics:
+      type: object
+      required: [baseline_score, recent_three_session_average, decline_alert, domains, games]
+      properties:
+        games:
+          type: object
+          description: Per-game histories for the eight stable game identifiers plus LEGACY_MEMORY for unspecified older Memory results. Original domain histories remain for compatibility.
+          additionalProperties:
+            $ref: "#/components/schemas/ScoreHistory"
+        baseline_score:
+          type: [number, "null"]
+        recent_three_session_average:
+          type: [number, "null"]
+        decline_alert:
+          type: boolean
+        domains:
+          type: object
+          properties:
+            MEMORY: { $ref: "#/components/schemas/ScoreHistory" }
+            ATTENTION: { $ref: "#/components/schemas/ScoreHistory" }
+            ROUTINE: { $ref: "#/components/schemas/ScoreHistory" }
+            PATTERN: { $ref: "#/components/schemas/ScoreHistory" }
+            FAMILY_FACE: { $ref: "#/components/schemas/ScoreHistory" }
+    ScoreHistory:
+      type: array
+      items:
+        type: object
+        required: [domain_score, played_at]
+        properties:
+          id: { type: string, format: uuid }
+          domain_score: { type: number, minimum: 0, maximum: 100 }
+          played_at: { type: string, format: date-time }
+          game_mode: { type: [string, 'null'] }
+          difficulty_level: { type: integer, minimum: 1, maximum: 10 }
+          latency_ms: { type: [integer, 'null'], minimum: 0, maximum: 9007199254740991 }
+    Problem:
+      type: object
+      required: [type, title, status, detail, instance]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+  responses:
+    BadRequest:
+      description: Malformed JSON or invalid request fields
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: Pairing code does not match a patient
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    PayloadTooLarge:
+      description: Sync request exceeds 512 KB
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unprocessable:
+      description: A reminder acknowledgement references a reminder not owned by this patient
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    TooManyRequests:
+      description: Rate limit exceeded; enforcement must be configured at the deployment edge
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    InternalError:
+      description: Unexpected server or database error
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unavailable:
+      description: Supabase server secret is missing
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

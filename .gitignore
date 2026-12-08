@@ -1,0 +1,39 @@
+# Operating System files
+.DS_Store
+Thumbs.db
+
+# Editor / IDE global folders
+.vscode/
+.idea/
+*.swp
+
+# Root-level environment or log files
+.env
+.env.local
+*.log
+# Local development toolchain and private machine configuration
+/.tools/
+/.aws/
+/.codex/
+
+# Android generated outputs and machine-local settings (keep source/config tracked)
+/android/**/.gradle/
+/android/**/.kotlin/
+/android/**/build/
+/android/**/.cxx/
+/android/**/.externalNativeBuild/
+/android/**/captures/
+/android/**/local.properties
+/android/**/keystore.properties
+/android/**/key.properties
+/android/**/*.jks
+/android/**/*.keystore
+/android/**/*.apk
+/android/**/*.aab
+/android/**/*.apks
+/android/**/.env
+/android/**/.env.*
+
+# Generated web/tool metadata, not application source
+/web/*.tsbuildinfo
+/web/supabase/.temp/
