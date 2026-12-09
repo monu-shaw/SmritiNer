@@ -11,7 +11,7 @@ val localSettings = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) }
 }
 val backendUrl = providers.gradleProperty("BASE_URL").orNull
-    ?.trimEnd('/') ?: localSettings.getProperty("BASE_URL", "http://192.168.42.232:3000").trimEnd('/')
+    ?.trimEnd('/') ?: localSettings.getProperty("BASE_URL", "https://smriti-ner-beta.vercel.app/").trimEnd('/')
 
 android {
     namespace = "com.sih26003.smriti"

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { serverErrorSummary } from "@/lib/server-error";
 import { enforcePairingRateLimit, findPatientByCode, pairingCodeSchema, problem, readBoundedJson, serverUnavailable } from "@/lib/patient-api";
 
 const requestSchema = z.object({ pairing_code: pairingCodeSchema }).strict();
@@ -35,7 +36,7 @@ export async function POST(request: NextRequest) {
     if (error instanceof Error && error.message === "Supabase server secret is not configured.") {
       return serverUnavailable(request.nextUrl.pathname);
     }
-    console.error("Patient pairing lookup failed", error instanceof Error ? error.message : "unknown error");
+    console.error("Patient pairing lookup failed", serverErrorSummary(error));
     return problem(500, "Internal Server Error", "The patient could not be looked up.", request.nextUrl.pathname);
   }
 }

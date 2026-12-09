@@ -35,7 +35,7 @@ fun ReminderPermissions() {
         catch (_: android.content.ActivityNotFoundException) { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }
     }
     Card {
-        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(1.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             if (!exact && Build.VERSION.SDK_INT >= 31) Button(onClick = { settings(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM) }, modifier = Modifier.heightIn(min = 72.dp)) { Text("Enable exact alarms") }
             if (!notifications) Button(onClick = {
                 if (Build.VERSION.SDK_INT >= 33) requestNotifications.launch(android.Manifest.permission.POST_NOTIFICATIONS)
