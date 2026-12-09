@@ -121,7 +121,10 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Link className="side-link" href="/dashboard/patients">Patient profiles</Link>
         <div className="sidebar-bottom">
           <div className="profile-chip"><div className="avatar">{firstName.slice(0, 1).toUpperCase()}</div><div><strong>{firstName}</strong><small>Caregiver</small></div></div>
-          <SignOutButton />
+          <div className="account-actions">
+            <Link className="nav-account-link" href="/dashboard/reset-password">Reset password</Link>
+            <SignOutButton />
+          </div>
         </div>
       </aside>
 
@@ -206,7 +209,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
 }
 
 function localeName(locale: string) {
-  return ({ as: "Assamese", mni: "Manipuri", kha: "Khasi", lus: "Mizo", bn: "Bengali", en: "English" } as Record<string, string>)[locale] ?? locale;
+  return ({ as: "Assamese", mni: "Manipuri", kha: "Khasi", lus: "Mizo", bn: "Bengali", hi: "Hindi", en: "English" } as Record<string, string>)[locale] ?? locale;
 }
 
 function formatTime(time: string) {

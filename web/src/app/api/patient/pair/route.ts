@@ -12,12 +12,6 @@ export async function POST(request: NextRequest) {
   const rateLimitResponse = await enforcePairingRateLimit(request, "pair", 10);
   if (rateLimitResponse) return rateLimitResponse;
 
-  const hasApiKey = Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL);
-  if (!hasApiKey) {
-    console.warn("MY_API_KEY is missing in runtime environment");}
-  if(!Boolean(process.env.SUPABASE_SECRET_KEY)) {
-    console.warn("_KEY is missing in runtime environment");
-  }
 
   const parsedBody = await readBoundedJson(request, 4096);
   if (parsedBody.error === "too_large") return problem(413, "Payload Too Large", "Pairing request must be no larger than 4 KB.", request.nextUrl.pathname);

@@ -8,6 +8,7 @@ Updated: 2026-12-09. Start with [stage-status.md](stage-status.md) for the conso
 
 | Record | Scope |
 | --- | --- |
+| [Final verification](final-verification-2026-12-09.md) | Final 2026-12-09 Android icon/APK, live dashboard, password reset, Hindi database/app support, submit loading states, release status and verification limits. |
 | [Both-app documentation](app-documentation.md) | Canonical Android/web guides, eight-game catalog, API/sync and operations; link/example validation and current verification limits. |
 | [Manual game speech](android-manual-game-tts.md) | Removed automatic game announcements, added circular accessible speaker button; reminder alarms unchanged; build/lint and 24 tests passed. |
 | [Eight-game dashboard](eight-game-dashboard.md) | Per-game identity/latency sync, additive SQL migration, separated charts and summaries; 18 web and 24 Android tests; live rollout pending. |

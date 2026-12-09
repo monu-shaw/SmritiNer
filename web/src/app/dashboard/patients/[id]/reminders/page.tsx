@@ -18,7 +18,7 @@ type Reminder = {
 };
 
 const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const locales: Record<string, string> = { as: "Assamese", mni: "Manipuri", kha: "Khasi", lus: "Mizo", bn: "Bengali", en: "English" };
+const locales: Record<string, string> = { as: "Assamese", mni: "Manipuri", kha: "Khasi", lus: "Mizo", bn: "Bengali", hi: "Hindi", en: "English" };
 
 export default async function RemindersPage({ params }: { params: Promise<{ id: string }> }) {
   if (!getSupabaseConfig().configured) redirect("/dashboard");

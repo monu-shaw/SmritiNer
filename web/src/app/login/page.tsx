@@ -28,6 +28,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <p>Copy <code>.env.example</code> to <code>.env.local</code>, add your Supabase project URL and anon key, then restart the web app.</p>
           </div>
         )}
+        {isConfigured && <p><Link href="/forgot-password">Forgot password?</Link></p>}
         <p>New caregiver? <Link href="/register">Create an account</Link></p>
         <p className="login-footnote">Patient activity summaries support caregiver conversations. They are not a diagnosis.</p>
       </section>

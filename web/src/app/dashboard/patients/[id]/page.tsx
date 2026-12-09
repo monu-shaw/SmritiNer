@@ -43,7 +43,7 @@ export default async function PatientOverviewPage({ params }: { params: Promise<
     color: game.color,
     values: recent.map((session) => session.mode === game.id ? session.domain_score : null),
   }));
-  const languageName = ({ as: "Assamese", mni: "Manipuri", kha: "Khasi", lus: "Mizo", bn: "Bengali", en: "English" } as Record<string, string>)[patient.preferred_language] ?? patient.preferred_language;
+  const languageName = ({ as: "Assamese", mni: "Manipuri", kha: "Khasi", lus: "Mizo", bn: "Bengali", hi: "Hindi", en: "English" } as Record<string, string>)[patient.preferred_language] ?? patient.preferred_language;
 
   return <main className="dashboard-main patient-manager">
     <header className="topbar"><Link href="/dashboard/patients">← Patient profiles</Link><Link href="/dashboard">Caregiver dashboard</Link></header>

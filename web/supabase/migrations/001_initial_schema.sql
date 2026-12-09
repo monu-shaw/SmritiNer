@@ -19,7 +19,7 @@ create table public.patients (
   caregiver_id uuid not null references public.caregivers(id) on delete cascade,
   full_name text not null check (char_length(btrim(full_name)) between 1 and 120),
   age integer check (age between 0 and 130),
-  preferred_language text not null default 'as' check (preferred_language in ('as', 'mni', 'kha', 'lus', 'bn', 'en')),
+  preferred_language text not null default 'as' check (preferred_language in ('as', 'mni', 'kha', 'lus', 'bn', 'hi', 'en')),
   pairing_code varchar(6) not null unique check (pairing_code ~ '^[A-Z2-9]{6}$' and pairing_code !~ '[OI10]'),
   baseline_score numeric,
   created_at timestamptz not null default now()
@@ -70,7 +70,7 @@ create table public.reminders (
   time_hhmm varchar(5) not null check (time_hhmm ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'),
   days_of_week jsonb not null default '[]'::jsonb check (jsonb_typeof(days_of_week) = 'array'),
   voice_text text not null default '',
-  locale text not null default 'en' check (locale in ('as', 'mni', 'kha', 'lus', 'bn', 'en')),
+  locale text not null default 'en' check (locale in ('as', 'mni', 'kha', 'lus', 'bn', 'hi', 'en')),
   is_active boolean not null default true,
   updated_at timestamptz not null default now()
 );

@@ -128,6 +128,10 @@ For me, building with Codex made the feedback loop more concrete: describe an is
 
 ## Try the project
 
+- **Download the Android app:** [Smriti NER debug APK](https://github.com/monu-shaw/SmritiNer/releases/download/1.0.0/app-debug.apk)
+- **Open the live caregiver dashboard:** [smriti-ner-beta.vercel.app](https://smriti-ner-beta.vercel.app/)
+- **Android testing pairing key:** `3PUY7Y`
+
 Start with the [setup guides](docs/README.md). They explain environment variables, database prerequisites and local Android tooling. A fresh clone still needs those tools and private configuration; they are intentionally not committed.
 
 From the repository root, after setup:

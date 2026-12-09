@@ -13,6 +13,7 @@ export function GameControls({ patientId, configs }: { patientId: string; config
   const [context, setContext] = useState<(typeof contexts)[number]>("Assam");
   const [autoAdjust, setAutoAdjust] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [items, setItems] = useState(configs);
 
@@ -30,8 +31,13 @@ export function GameControls({ patientId, configs }: { patientId: string; config
 
   async function remove(config: Config) {
     if (!window.confirm("Delete this saved round?")) return;
-    await deleteGameConfig(config.id, patientId);
-    setItems((current) => current.filter((item) => item.id !== config.id));
+    setDeletingId(config.id);
+    try {
+      await deleteGameConfig(config.id, patientId);
+      setItems((current) => current.filter((item) => item.id !== config.id));
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return <>
@@ -48,7 +54,7 @@ export function GameControls({ patientId, configs }: { patientId: string; config
         const payload = config.ai_generated_payload;
         const rounds = Array.isArray(payload.rounds) ? payload.rounds : [];
         return <article className="game-config-card" key={config.id}>
-          <div className="section-heading"><div><p className="eyebrow">{config.domain} · LEVEL {config.difficulty_level}</p><h3>{String(payload.title ?? "Cognitive round")}</h3></div><button className="button button-small" type="button" onClick={() => remove(config)}>Delete</button></div>
+          <div className="section-heading"><div><p className="eyebrow">{config.domain} · LEVEL {config.difficulty_level}</p><h3>{String(payload.title ?? "Cognitive round")}</h3></div><button className="button button-small" type="button" disabled={deletingId === config.id} onClick={() => remove(config)}>{deletingId === config.id ? "Deleting…" : "Delete"}</button></div>
           <p>{String(payload.instructions ?? "A caregiver-created cognitive activity.")}</p>
           <p className="muted">{rounds.length} rounds · {String(payload.culturalContext ?? "Local context")} · Updated {new Date(config.updated_at).toLocaleDateString("en-IN")}</p>
           <details><summary>Preview items</summary><ol>{rounds.slice(0, 5).map((round, index) => <li key={index}>{typeof round === "object" && round !== null ? JSON.stringify(round) : String(round)}</li>)}</ol></details>

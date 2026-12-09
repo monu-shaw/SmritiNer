@@ -9,7 +9,7 @@ import { createServerSupabase } from "@/lib/supabase/server";
 const patientSchema = z.object({
   full_name: z.string().trim().min(1).max(120),
   age: z.string().regex(/^\d{1,3}$/).transform(Number).pipe(z.number().int().min(0).max(130)),
-  preferred_language: z.enum(["as", "mni", "kha", "lus", "bn", "en"]),
+  preferred_language: z.enum(["as", "mni", "kha", "lus", "bn", "hi", "en"]),
 });
 const patientId = z.string().uuid();
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";

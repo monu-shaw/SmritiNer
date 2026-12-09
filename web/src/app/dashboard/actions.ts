@@ -12,11 +12,13 @@ const reminderFormSchema = z.object({
   details: z.string().trim().max(500),
   category: z.enum(["MEDICINE", "HYDRATION", "DAILY_ACTIVITY", "APPOINTMENT"]),
   localTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/),
-  locale: z.enum(["as", "mni", "kha", "lus", "bn", "en"]),
+  locale: z.enum(["as", "mni", "kha", "lus", "bn", "hi", "en"]),
   daysOfWeek: z.array(z.coerce.number().int().min(1).max(7)).min(1).max(7),
 });
 
-export async function saveReminder(formData: FormData) {
+export type ReminderActionState = { message: string; ok: boolean };
+
+export async function saveReminder(_state: ReminderActionState, formData: FormData): Promise<ReminderActionState> {
   const supabase = await createServerSupabase();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || user.is_anonymous) redirect("/login");
@@ -31,7 +33,7 @@ export async function saveReminder(formData: FormData) {
     locale: String(formData.get("locale") ?? ""),
     daysOfWeek: formData.getAll("daysOfWeek").map(String),
   });
-  if (!parsed.success) throw new Error("Please check the reminder details and try again.");
+  if (!parsed.success) return { message: "Please check the reminder details and try again.", ok: false };
 
   const { data: link, error: linkError } = await supabase
     .from("patient_caregivers")
@@ -58,4 +60,5 @@ export async function saveReminder(formData: FormData) {
 
   revalidatePath("/dashboard");
   revalidatePath(`/dashboard/patients/${parsed.data.patientId}/reminders`);
+  return { message: parsed.data.id ? "Reminder updated." : "Reminder added.", ok: true };
 }
